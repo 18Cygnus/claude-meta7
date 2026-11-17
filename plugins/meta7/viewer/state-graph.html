@@ -715,7 +715,7 @@ function load(text, source) {
   if (!switched && text === S.text) return;
   var g = parse(text);
   if (switched) { S.prevStatus = new Map(); S.prevLines = 0; S.sel = null; S.filter = null; S.fitted = false; }
-  else S.prevLines = S.g ? S.g.lines.length : 0;
+  else S.prevLines = S.g ? S.g.lines.length - (S.g.lines[S.g.lines.length - 1] === '' ? 1 : 0) : 0;   // a trailing newline isn't a line
   S.flash = new Set();
   if (!switched) g.nodes.forEach(function (n, id) { var p = S.prevStatus.get(id); if (p !== n.status) S.flash.add(id); });
   S.prevStatus = new Map(); g.nodes.forEach(function (n, id) { S.prevStatus.set(id, n.status); });
