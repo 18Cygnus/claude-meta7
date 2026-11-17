@@ -1,0 +1,39 @@
+GRAPH demo_runtime
+# mode=impl
+# impl=.harness/impl/.01.impl  base=2af2f9c
+PREFLIGHT  = impl.gate(wave="W0", status="pending", model="opus")
+ICONS      = impl.subgraph(wave="W1", status="pending", model="sonnet", slug="file-icons", work_dirs=["defaults/mods/files/icons"])
+EDITOR_R1  = impl.subgraph(wave="W1", status="pending", model="sonnet", slug="active-line", work_dirs=["vendor/gpui-kit"])
+GRAPH_G1   = impl.subgraph(wave="W1", status="pending", model="sonnet", slug="graph-panel", work_dirs=["defaults/mods/graph"])
+GATE_1     = impl.gate(wave="W1", status="pending", model="fable")
+COMMIT_1   = impl.commit(wave="W1", status="pending")
+QUICKOPEN  = impl.subgraph(wave="W2", status="pending", model="sonnet", slug="quick-open")
+KEYS       = impl.subgraph(wave="W2", status="pending", model="sonnet", slug="keys")
+GATE_2     = impl.gate(wave="W2", status="pending", model="fable")
+GATE_RUN   = impl.gate(wave="FINAL", status="pending")
+GATE_DOCS  = impl.gate(wave="FINAL", status="pending")
+GATE_BEH   = impl.gate(wave="FINAL", status="pending")
+PERF_AUDIT = impl.perf_audit(wave="FINAL", status="pending")
+PREFLIGHT -> ICONS
+PREFLIGHT -> EDITOR_R1
+PREFLIGHT -> GRAPH_G1
+ICONS -> GATE_1
+EDITOR_R1 -> GATE_1
+GRAPH_G1 -> GATE_1
+GATE_1 -> COMMIT_1
+COMMIT_1 -> QUICKOPEN -> KEYS -> GATE_2
+GATE_2 -> GATE_RUN
+GATE_2 -> GATE_DOCS
+GATE_2 -> GATE_BEH
+GATE_RUN -> PERF_AUDIT
+PREFLIGHT.status = "running"   # 2026-11-17T09:00:02Z
+PREFLIGHT.status = "done"   # 2026-11-17T09:01:40Z
+ICONS.status = "running"   # 2026-11-17T09:01:41Z
+EDITOR_R1.status = "running"   # 2026-11-17T09:01:41Z
+GRAPH_G1.status = "running"   # 2026-11-17T09:01:41Z
+ICONS.status = "done"   commit_sha="1f1a0b4"   # 2026-11-17T09:20:11Z
+EDITOR_R1.status = "failed"   note="cargo test: 2 failures in render_tests"   # 2026-11-17T09:31:05Z
+EDITOR_R1.status = "running"   note="retry 1"   # 2026-11-17T09:31:06Z
+GRAPH_G1.status = "evolved"   commit_sha="9b4a55f"   note="split lanes into its own node"   # 2026-11-17T09:40:00Z
+EDITOR_R1.status = "done"   commit_sha="da6f614"   # 2026-11-17T09:52:44Z
+GATE_1.status = "running"   # 2026-11-17T09:52:45Z

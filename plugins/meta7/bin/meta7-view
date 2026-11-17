@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Serve the meta7 state-graph viewer for this repo and open it in a browser.
+
+usage: meta7-view [PATH ...] [--port N] [--no-open] [--sim]
+
+PATH is a .state.graph file or a directory to search (default: the impl root
+from ./.harness/meta7.yaml, else ./.harness/impl, plus ./.harness). The page
+polls the file every second, so it follows a running coordinator live.
+Only the state files found under PATH are served, on 127.0.0.1.
+--sim opens the upstream pipeline simulation (meta7.html) instead.
+"""
+import http.server
+import json
+import os
+import socket
+import subprocess
+import sys
+import threading
+import urllib.parse
+import webbrowser
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent          # plugin root
+VIEWER = HERE / "viewer" / "state-graph.html"
+SIM = HERE / "upstream" / "meta7.html"
+DEFAULT_PORT = 7347
+
+
+def impl_root(cwd: Path) -> Path:
+    settings = Path(os.environ.get("META7_SETTINGS", cwd / ".harness" / "meta7.yaml"))
+    if not settings.is_absolute():
+        settings = cwd / settings
+    try:
+        for line in settings.read_text().splitlines():
+            key, _, value = line.partition(":")
+            if key.strip() == "impl" and value.strip():
+                return cwd / value.split("#")[0].strip()
+    except OSError:
+        pass
+    return cwd / ".harness" / "impl"
+
+
+def find_states(roots):
+    """Every *.state.graph (dotfiles too) under the roots, newest first."""
+    seen = {}
+    for root in roots:
+        if root.is_file():
+            seen[root.resolve()] = root
+            continue
+        if not root.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            depth = len(Path(dirpath).relative_to(root).parts)
+            dirnames[:] = [d for d in dirnames if depth < 3 and d not in ("ref", "node_modules", ".git")]
+            for f in filenames:
+                if f.endswith(".state.graph"):
+                    p = Path(dirpath) / f
+                    seen[p.resolve()] = p
+    files = sorted(seen.keys(), key=lambda p: p.stat().st_mtime, reverse=True)
+    return files
+
+
+def label_for(path: Path, cwd: Path) -> str:
+    try:
+        return str(path.relative_to(cwd))
+    except ValueError:
+        return str(path)
+
+
+def free_port(preferred: int) -> int:
+    for port in (preferred, 0):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return s.getsockname()[1]
+            except OSError:
+                continue
+    raise SystemExit("meta7-view: no free port")
+
+
+def main(argv):
+    port, open_browser, sim, paths = DEFAULT_PORT, True, False, []
+    it = iter(argv)
+    for a in it:
+        if a == "--port":
+            port = int(next(it))
+        elif a == "--no-open":
+            open_browser = False
+        elif a == "--sim":
+            sim = True
+        elif a in ("-h", "--help"):
+            print(__doc__.strip())
+            return
+        else:
+            paths.append(Path(a).expanduser())
+
+    if sim:
+        url = SIM.as_uri()
+        print(url)
+        if open_browser:
+            webbrowser.open(url)
+        return
+
+    cwd = Path.cwd()
+    roots = paths or [impl_root(cwd), cwd / ".harness"]
+    roots = [p if p.is_absolute() else cwd / p for p in roots]
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def send(self, code, body, ctype):
+            data = body.encode() if isinstance(body, str) else body
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            url = urllib.parse.urlparse(self.path)
+            if url.path in ("/", "/index.html"):
+                return self.send(200, VIEWER.read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/sim":
+                return self.send(200, SIM.read_bytes(), "text/html; charset=utf-8")
+            files = find_states(roots)
+            if url.path == "/list":
+                body = [{"rel": label_for(p, cwd), "label": label_for(p, cwd)} for p in files]
+                return self.send(200, json.dumps(body), "application/json")
+            if url.path == "/state":
+                want = urllib.parse.parse_qs(url.query).get("f", [""])[0]
+                for p in files:                      # only files the scan found
+                    if label_for(p, cwd) == want:
+                        try:
+                            return self.send(200, p.read_bytes(), "text/plain; charset=utf-8")
+                        except OSError:
+                            break
+                return self.send(404, "not found", "text/plain")
+            return self.send(404, "not found", "text/plain")
+
+    port = free_port(port)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = f"http://127.0.0.1:{port}/"
+    found = find_states(roots)
+    if found:
+        url += "?f=" + urllib.parse.quote(label_for(found[0], cwd))
+    print(f"meta7-view: {url}")
+    print("  watching: " + ", ".join(label_for(r, cwd) for r in roots))
+    print("  found:    " + (", ".join(label_for(p, cwd) for p in found) or "nothing yet (the page picks files up as they appear)"))
+    sys.stdout.flush()
+    if open_browser:
+        threading.Thread(target=lambda: opener(url), daemon=True).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+def opener(url):
+    # xdg-open returns at once and keeps the browser out of our process group.
+    for cmd in (["xdg-open", url], ["open", url]):
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return
+        except FileNotFoundError:
+            continue
+    webbrowser.open(url)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

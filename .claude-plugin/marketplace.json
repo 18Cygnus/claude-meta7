@@ -1,0 +1,12 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "meta7-local",
+  "owner": { "name": "18Cygnus" },
+  "plugins": [
+    {
+      "name": "meta7",
+      "source": "./plugins/meta7",
+      "description": "meta7 coordinator prompt, docs, and a live .state.graph viewer"
+    }
+  ]
+}

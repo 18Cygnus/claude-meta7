@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Start a Claude session with meta7.prompt as its system prompt (the upstream way).
+#   meta7                                    interactive; type EXECUTE … yourself
+#   meta7 EXECUTE CONTEXT=./.harness/ctx/.app.context ["extra"]
+#   meta7 RESTART
+#   meta7 .harness/impl/.03.impl             impl mode: the file's text is the first message
+# Extra claude flags go after --, e.g.  meta7 EXECUTE -- --model opus
+set -euo pipefail
+root=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+prompt=$root/upstream/meta7.prompt
+msg=() flags=()
+while [ $# -gt 0 ]; do
+  if [ "$1" = -- ]; then shift; flags=("$@"); break; fi
+  msg+=("$1"); shift
+done
+first=${msg[*]:-}
+if [ ${#msg[@]} -eq 1 ] && [ -f "${msg[0]}" ]; then first=$(cat "${msg[0]}"); fi
+[ -e "$HOME/.dotfiles/agents/meta7.prompt" ] || echo "meta7: ~/.dotfiles/agents is missing; the prompt reads its docs from there. Run meta7-setup." >&2
+if [ -n "$first" ]; then exec claude --system-prompt-file "$prompt" "${flags[@]}" "$first"
+else exec claude --system-prompt-file "$prompt" "${flags[@]}"; fi
