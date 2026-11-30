@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "meta7",
   "version": "0.1.0",
-  "description": "meta7 coordinator (agnostic prompt + design/graph docs) with a live viewer for its .state.graph files",
+  "description": "meta7 by r17x, packaged for Claude Code: coordinator prompt (agent-agnostic), design/graph docs and a live .state.graph viewer",
   "author": { "name": "18Cygnus" },
   "homepage": "https://github.com/widnyana/dotfiles/tree/main/agents",
   "keywords": ["meta7", "coordinator", "state-graph", "workflow"]

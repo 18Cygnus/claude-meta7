@@ -4,6 +4,22 @@ meta7 packaged as a Claude Code plugin. It includes the agnostic coordinator
 prompt and its design/graph docs, plus a live viewer that draws a run's
 `.state.graph`.
 
+## Credits
+
+**meta7 was created by [r17x](https://github.com/r17x).** This repo only
+packages it for Claude Code and adds the plugin skills and the state-graph
+viewer.
+
+- Original meta7 (prompt, setup guide, pipeline simulation):
+  [gist r17x/fb5d68381fa4cc4630b42740f72a1225](https://gist.github.com/r17x/fb5d68381fa4cc4630b42740f72a1225)
+- Design sin-think docs (DESIGN_THINKING, OPT_DESIGN_GRAPH, OPT_GRAPH_PROTOCOL,
+  ECALL_GRAPH_IN_YOUR_AGENTS):
+  [gist r17x/90eb2f7be93932b5693753aedb09c01a](https://gist.github.com/r17x/90eb2f7be93932b5693753aedb09c01a)
+- Agent-agnostic version used here (the source of `upstream/`):
+  [widnyana/dotfiles › agents](https://github.com/widnyana/dotfiles/tree/main/agents)
+
+The exact commits are recorded in `plugins/meta7/upstream/UPSTREAM`.
+
 ## What's inside
 
 ```
